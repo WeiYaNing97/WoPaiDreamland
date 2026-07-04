@@ -1,0 +1,143 @@
+version : '3.8'
+services:
+  wopaidreamland-nacos:
+    container_name: wopaidreamland-nacos
+    image: nacos/nacos-server:v3.0.2
+    build:
+      context: ./nacos
+    environment:
+      - MODE=standalone
+      - NACOS_AUTH_TOKEN=your_auth_token
+      - NACOS_AUTH_IDENTITY_KEY=your_identity_key
+      - NACOS_AUTH_IDENTITY_VALUE=your_identity_value
+    volumes:
+      - ./nacos/logs/:/home/nacos/logs
+      - ./nacos/conf/application.properties:/home/nacos/conf/application.properties
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "9849:9849"
+    depends_on:
+      - wopaidreamland-mysql
+  wopaidreamland-mysql:
+    container_name: wopaidreamland-mysql
+    image: mysql:5.7
+    build:
+      context: ./mysql
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/conf:/etc/mysql/conf.d
+      - ./mysql/logs:/logs
+      - ./mysql/data:/var/lib/mysql
+    command: [
+          'mysqld',
+          '--innodb-buffer-pool-size=80M',
+          '--character-set-server=utf8mb4',
+          '--collation-server=utf8mb4_unicode_ci',
+          '--default-time-zone=+8:00',
+          '--lower-case-table-names=1'
+        ]
+    environment:
+      MYSQL_DATABASE: 'ry-cloud'
+      MYSQL_ROOT_PASSWORD: password
+  wopaidreamland-redis:
+    container_name: wopaidreamland-redis
+    image: redis
+    build:
+      context: ./redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/conf/redis.conf:/home/wopaidreamland/redis/redis.conf
+      - ./redis/data:/data
+    command: redis-server /home/wopaidreamland/redis/redis.conf
+  wopaidreamland-nginx:
+    container_name: wopaidreamland-nginx
+    image: nginx
+    build:
+      context: ./nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/html/dist:/home/wopaidreamland/projects/wopaidreamland-ui
+      - ./nginx/conf/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/logs:/var/log/nginx
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - wopaidreamland-gateway
+    links:
+      - wopaidreamland-gateway
+  wopaidreamland-gateway:
+    container_name: wopaidreamland-gateway
+    build:
+      context: ./wopaidreamland/gateway
+      dockerfile: dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - wopaidreamland-redis
+    links:
+      - wopaidreamland-redis
+  wopaidreamland-auth:
+    container_name: wopaidreamland-auth
+    build:
+      context: ./wopaidreamland/auth
+      dockerfile: dockerfile
+    ports:
+      - "9200:9200"
+    depends_on:
+      - wopaidreamland-redis
+    links:
+      - wopaidreamland-redis
+  wopaidreamland-modules-system:
+    container_name: wopaidreamland-modules-system
+    build:
+      context: ./wopaidreamland/modules/system
+      dockerfile: dockerfile
+    ports:
+      - "9201:9201"
+    depends_on:
+      - wopaidreamland-redis
+      - wopaidreamland-mysql
+    links:
+      - wopaidreamland-redis
+      - wopaidreamland-mysql
+  wopaidreamland-modules-gen:
+    container_name: wopaidreamland-modules-gen
+    build:
+      context: ./wopaidreamland/modules/gen
+      dockerfile: dockerfile
+    ports:
+      - "9202:9202"
+    depends_on:
+      - wopaidreamland-mysql
+    links:
+      - wopaidreamland-mysql
+  wopaidreamland-modules-job:
+    container_name: wopaidreamland-modules-job
+    build:
+      context: ./wopaidreamland/modules/job
+      dockerfile: dockerfile
+    ports:
+      - "9203:9203"
+    depends_on:
+      - wopaidreamland-mysql
+    links:
+      - wopaidreamland-mysql
+  wopaidreamland-modules-file:
+    container_name: wopaidreamland-modules-file
+    build:
+      context: ./wopaidreamland/modules/file
+      dockerfile: dockerfile
+    ports:
+      - "9300:9300"
+    volumes:
+    - ./wopaidreamland/uploadPath:/home/wopaidreamland/uploadPath
+  wopaidreamland-visual-monitor:
+    container_name: wopaidreamland-visual-monitor
+    build:
+      context: ./wopaidreamland/visual/monitor
+      dockerfile: dockerfile
+    ports:
+      - "9100:9100"

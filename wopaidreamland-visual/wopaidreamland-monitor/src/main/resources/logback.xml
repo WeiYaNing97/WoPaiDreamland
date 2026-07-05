@@ -61,6 +61,8 @@
 	<logger name="com.wopaidreamland" level="info" />
 	<!-- Spring日志级别控制  -->
 	<logger name="org.springframework" level="warn" />
+	<!-- Nacos客户端日志级别控制，避免长轮询刷屏 -->
+	<logger name="com.alibaba.nacos.client" level="warn" />
 
 	<root level="info">
 		<appender-ref ref="console" />

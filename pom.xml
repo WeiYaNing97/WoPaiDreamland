@@ -212,6 +212,12 @@
                 <version>${wopaidreamland.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>com.wopaidreamland</groupId>
+                <artifactId>wopaidreamland-dream</artifactId>
+                <version>${wopaidreamland.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
@@ -222,6 +228,7 @@
         <module>wopaidreamland-modules</module>
         <module>wopaidreamland-api</module>
         <module>wopaidreamland-common</module>
+        <module>wopaidreamland-dream</module>
     </modules>
     <packaging>pom</packaging>
 
